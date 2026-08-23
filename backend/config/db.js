@@ -1,10 +1,7 @@
-import { Sequelize } from "sequelize";
-import dotenv from "dotenv";
-import fs from "fs";
+import Sequelize from "sequelize";
+// import fs from "fs";
 
-dotenv.config();
-
-fs.writeFileSync("ca.pem", process.env.DB_CA_CERT);
+// fs.writeFileSync("ca.pem", process.env.DB_CA_CERT);
 
 const sequelize = new Sequelize(
   process.env.DB_NAME,
@@ -18,7 +15,6 @@ const sequelize = new Sequelize(
       ssl: {
         require: true,
         rejectUnauthorized: false,
-        ca: fs.readFileSync("ca.pem"),
       },
     },
     logging: false,
@@ -27,12 +23,9 @@ const sequelize = new Sequelize(
 
 sequelize
   .authenticate()
-  .then(() => console.log("✅ Aiven MySQL connected successfully"))
+  .then(() => console.log("Aiven MySQL connected successfully"))
   .catch((err) => {
-    console.error("❌ Database connection failed");
-    console.error("Host:", process.env.DB_HOST);
-    console.error("Port:", process.env.DB_PORT);
-    console.error("Error details:", err.message);
+    console.error("Database connection failed:", err.message);
   });
 
 export default sequelize;

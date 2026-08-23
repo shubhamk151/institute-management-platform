@@ -5,26 +5,32 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "worker": "nodemon email_service/email.worker.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@getbrevo/brevo": "^6.0.3",
     "archiver": "^7.0.1",
     "bcrypt": "^6.0.0",
+    "bullmq": "^6.1.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "ioredis": "^5.10.0",
     "jsonwebtoken": "^9.0.3",
+    "mysql": "^2.18.1",
     "mysql2": "^3.20.0",
-    "nodemailer": "^8.0.5",
+    "nodemailer": "^9.0.5",
     "pg": "^8.20.0",
     "pg-hstore": "^2.3.4",
+    "redis": "^6.2.1",
     "sequelize": "^6.37.8",
-    "sib-api-v3-sdk": "^8.5.0"
+    "sib-api-v3-sdk": "^8.5.0",
+    "uuid": "^14.0.2"
   }
 }

@@ -1,4 +1,4 @@
-import sendBrevoEmail from "../utils/sendBrevoEmail.js";
+// import sendBrevoEmail from "../utils/sendBrevoEmail.js";
 import mysql from "mysql2/promise";
 import fs from "fs";
 import path from "path";
@@ -64,17 +64,17 @@ export const getBackup = async (req, res) => {
     console.log(`📧 Sending backup email to ${BACKUP_EMAIL}...`);
 
     // Send email with file attachment ONLY
-    await sendBrevoEmail(
-      BACKUP_EMAIL,
-      `Database Backup: ${fileName}`,
-      htmlContent,
-      [
-        {
-          name: fileName,
-          content: base64Content,
-        },
-      ],
-    );
+    // await sendBrevoEmail(
+    //   BACKUP_EMAIL,
+    //   `Database Backup: ${fileName}`,
+    //   htmlContent,
+    //   [
+    //     {
+    //       name: fileName,
+    //       content: base64Content,
+    //     },
+    //   ],
+    // );
 
     // Ensure old local backup artifacts are removed after successful send.
     cleanupBackupArtifacts();

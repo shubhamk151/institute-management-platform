@@ -1,9 +1,11 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import sendBrevoEmail from "../utils/sendBrevoEmail.js";
 import { Student } from "../models/studentsModel.js";
 import { Admin } from "../models/adminModel.js";
 import { redis } from "../config/redis.js";
+import emailQueue from "../email_service/email.queue.js";
+import emailJob from "../email_service/email.models/email_job.model.js";
+import EmailTemplate from "../email_service/email.models/email_template.model.js";
 
 const cookieName = "token";
 const OTP_TTL_SECONDS = Number(process.env.OTP_TTL_SECONDS) || 300;
@@ -43,11 +45,11 @@ const studentRegister = async (req, res) => {
     email,
     phone,
     password,
-    gender,
-    DOB,
-    education,
-    college,
-    domain,
+    // gender,
+    // DOB,
+    // education,
+    // college,
+    // domain,
   } = req.body;
 
   if (!name || !email || !phone || !password) {
@@ -70,38 +72,92 @@ const studentRegister = async (req, res) => {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const otpKey = getRegisterOtpKey(normalizedEmail);
 
-    await redis.set(
-      otpKey,
-      JSON.stringify({
-        otp,
-        studentData: {
-          name,
-          email: normalizedEmail,
-          phone,
-          password: hashedPassword,
-          gender,
-          DOB,
-          education,
-          college,
-          domain,
-        },
-      }),
-      "EX",
-      OTP_TTL_SECONDS,
-    );
+    // await redis.set(
+    //   otpKey,
+    //   JSON.stringify({
+    //     otp,
+    //     studentData: {
+    //       name,
+    //       email: normalizedEmail,
+    //       phone,
+    //       password: hashedPassword,
+    //       // gender,
+    //       // DOB,
+    //       // education,
+    //       // college,
+    //       // domain,
+    //     },
+    //   }),
+    //   "EX",
+    //   OTP_TTL_SECONDS,
+    // );
 
-    try {
-      await sendBrevoEmail(
-        normalizedEmail,
-        "Verify OTP",
-        `<p>Your OTP is <b>${otp}</b>. It will expire in ${Math.floor(OTP_TTL_SECONDS / 60)} minutes.</p>`,
-      );
-    } catch (err) {
-      await redis.del(otpKey);
-      return res.status(503).json({
-        message: "Unable to send OTP email right now. Please try again.",
-      });
+    const student = await Student.create({
+      name,
+      email: normalizedEmail,
+      phone,
+      password: hashedPassword,
+      // gender,
+      // DOB,
+      // education,
+      // college,
+      // domain,
+    });
+    const template = await EmailTemplate.findOne({
+      where: { name: "Student Welcome Email" },
+    });
+
+    if (!template) {
+      throw new Error("Email template not found");
     }
+
+    const templateData = {
+      name,
+      otp,
+      email: normalizedEmail,
+    };
+
+
+    function renderTemplate(template, data) {
+      return template.replace(
+        /{{\s*([^}]+)\s*}}/g,
+        (_, key) => data[key.trim()] ?? "",
+      );
+    }
+
+    const subject = renderTemplate(template.subject, templateData);
+
+    const htmlContent = renderTemplate(template.htmlContent, templateData);
+
+    const textContent = renderTemplate(template.textContent, templateData);
+
+    const newEmailJob = await emailJob.create({
+      userId: student.dataValues.uuid,
+      templateId: template.id,
+      toEmail: normalizedEmail,
+      fromEmail: "shubhamkakade151@gmail.com",
+      subject,
+      htmlContent,
+      textContent,
+      templateData,
+      status: "QUEUED",
+    });
+    console.log(newEmailJob);
+
+    await emailQueue.add(
+      "sendOTP",
+      {
+        emailJobId: newEmailJob.dataValues.id,
+      },
+      {
+        attempts: 5,
+        backoff: {
+          type: "exponential",
+          delay: 5000,
+        },
+        removeOnComplete: true,
+      },
+    );
 
     return res.status(200).json({
       message: "OTP sent to your email. Verify OTP to complete registration.",
@@ -109,6 +165,9 @@ const studentRegister = async (req, res) => {
       expiresInSeconds: OTP_TTL_SECONDS,
     });
   } catch (error) {
+    if (error.name === "SequelizeUniqueConstraintError") {
+      return res.status(409).json({ message: "Email already registered" });
+    }
     res.status(400).json({ message: error.message });
   }
 };

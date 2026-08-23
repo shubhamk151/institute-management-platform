@@ -1,4 +1,5 @@
-import { DataTypes } from "sequelize";
+import Sequelize from "sequelize";
+const { DataTypes } = Sequelize;
 import sequelize from "../config/db.js";
 
 const Course = sequelize.define(
