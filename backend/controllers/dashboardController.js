@@ -1,4 +1,3 @@
-import { QueryTypes } from "sequelize";
 import sequelize from "../config/db.js";
 import { Student } from "../models/studentsModel.js";
 import { Course } from "../models/courseModel.js";
@@ -35,7 +34,7 @@ const getAdminDashboard = async (_req, res) => {
             ORDER BY s.createdAt DESC
             LIMIT 5
           `,
-        { type: QueryTypes.SELECT },
+        { type: sequelize.QueryTypes.SELECT }
       ),
     ]);
 

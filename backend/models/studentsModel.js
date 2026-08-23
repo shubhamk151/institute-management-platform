@@ -1,4 +1,5 @@
-import { DataTypes } from "sequelize";
+import Sequelize from "sequelize";
+const { DataTypes } = Sequelize;
 import sequelize from "../config/db.js";
 
 const Student = sequelize.define(
@@ -8,6 +9,12 @@ const Student = sequelize.define(
       type: DataTypes.INTEGER,
       primaryKey: true,
       autoIncrement: true,
+    },
+    uuid: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      allowNull: false,
+      unique: true,
     },
 
     name: {
