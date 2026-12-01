@@ -12,6 +12,8 @@ import jobsRoutes from "./routes/jobsRoutes.js";
 import placedStudentRoutes from "./routes/placedStudentRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import backupRoutes from "./routes/backupRoutes.js";
+import sequelize from "./config/db.js";
+import { redis } from "./config/redis.js";
 
 import "./models/studentsModel.js";
 import "./models/adminModel.js";
@@ -23,16 +25,8 @@ import "./models/jobsModel.js";
 import "./models/placedStudentModel.js";
 
 const app = express();
-const allowedOrigins = process.env.CLIENT_URLS.split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
 
-app.use(
-  cors({
-    origin: allowedOrigins,
-    credentials: true,
-  }),
-);
+app.use(cors());
 app.use(cookieParser());
 app.use(express.json());
 
@@ -52,11 +46,43 @@ app.use("/api", placedStudentRoutes);
 app.use("/api", dashboardRoutes);
 app.use("/api/backup", backupRoutes);
 
-app.get("/api/health", (req, res) => {
-  res.json({
-    status: "Backend is running",
+app.get("/api/health", async (req, res) => {
+  const checkDependency = async (check) => {
+    let timeout;
+
+    try {
+      await Promise.race([
+        check(),
+        new Promise((_, reject) => {
+          timeout = setTimeout(
+            () => reject(new Error("Health check timed out")),
+            5000,
+          );
+        }),
+      ]);
+      return "healthy";
+    } catch {
+      return "unhealthy";
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+
+  const [database, redisStatus] = await Promise.all([
+    checkDependency(() => sequelize.authenticate()),
+    checkDependency(() => redis.ping()),
+  ]);
+  const healthy = database === "healthy" && redisStatus === "healthy";
+
+  res.status(healthy ? 200 : 503).json({
+    status: healthy ? "healthy" : "unhealthy",
     timestamp: new Date(),
     environment: process.env.NODE_ENV,
+    checks: {
+      server: "healthy",
+      database,
+      redis: redisStatus,
+    },
   });
 });
 
